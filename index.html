@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vidact: action-free video for video-action policies</title>
+<title>Tracing a video-action policy's failure to its first move | vidact</title>
 <meta name="description" content="Does action-free video help a video-model to IDM robot policy when labelled demos are scarce? A LIBERO-Goal study with closed-loop results, failure analysis and a training-side fix.">
-<meta property="og:title" content="Does action-free video help a robot when demos are scarce?">
+<meta property="og:title" content="Tracing a video-action policy's failure to its first move">
 <meta property="og:description" content="Video model to IDM policy on LIBERO-Goal with 3 or 10 demos per task: 8.5% vs 84.5% for BC, traced to the first move, fixed to 19.5%.">
 <meta property="og:image" content="img/rollout_main.gif">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,84 +194,89 @@ footer a { color: var(--sky); font: 400 13px/1.4 var(--mono); }
 #tip { position: fixed; z-index: 30; pointer-events: none; background: #111a26; color: #fff; font: 500 12.5px/1.35 var(--sans); padding: 6px 9px; border-radius: 5px; max-width: 260px; opacity: 0; transition: opacity .08s; }
 #tip.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+.kv { display: grid; }
+.kv div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding-block: 9px; border-bottom: 1px solid var(--line); }
+.kv .k { font: 500 12px/1.6 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.kv .v { font-size: 14px; line-height: 1.5; }
+.info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.info > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.info .eyebrow { font-size: 12px; } .info p { font-size: 14px; line-height: 1.5; }
+.lightpanels div { color: var(--ink); }
+.rollout-fig img { border-radius: 10px; }
+
+body { background: var(--surface); }
+.mnav { border-bottom: 1px solid var(--line); }
+.mnav .in { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding-block: 18px; }
+.mnav b { font: 700 18px/1 var(--display); color: var(--ink); }
+.mnav nav { display: flex; gap: 24px; font: 400 13px/1 var(--mono); }
+.mnav nav a { color: var(--muted); text-decoration: none; }
+.col { max-width: 680px; margin: 0 auto; display: grid; gap: 20px; padding-block: 64px 96px; }
+.col h2 { font-size: 24px; line-height: 1.25; font-weight: 700; margin-top: 36px; }
+.col h3 { font: 600 15px/1.4 var(--sans); color: var(--ink); }
+.col > p, .col li { font-size: 17px; line-height: 1.7; }
+.byline { font: 400 13px/1.5 var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.byline a { color: inherit; }
+.fig { display: grid; gap: 12px; }
+.plainlist { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.plainlist li { font-size: 17px; }
+.plainlist b { font-family: var(--mono); font-weight: 500; }
+.col table { font-size: 14px; }
+.mfoot { border-top: 1px solid var(--line); }
+.mfoot .in { max-width: 680px; margin: 0 auto; padding-block: 28px 40px; font-size: 13px; color: var(--muted); text-align: center; display: grid; gap: 6px; }
+.mfoot a { color: var(--muted); }
+.panels.lightpanels div { color: var(--ink); }
+
+.dhead { max-width: 820px; margin: 0 auto; text-align: center; display: grid; gap: 18px; padding-block: 72px 32px; justify-items: center; }
+.dhead h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.1; letter-spacing: -.02em; font-weight: 700; }
+.dhead .sub { font-size: 18px; line-height: 1.6; color: var(--muted); max-width: 720px; }
+.dhead .byline { justify-content: center; flex-wrap: wrap; border-block: 1px solid var(--line); padding-block: 12px; width: 100%; }
+.dwide { max-width: 1040px; margin: 0 auto; }
+.d-col .col { padding-top: 32px; }
 </style>
 </head>
 <body>
-
-<nav class="nav gutter" aria-label="Sections"><div class="container">
-  <a class="brand" href="#top"><i></i><b>vidact</b><span>a LIBERO-Goal study</span></a>
-  <ul>
-    <li><a href="#result">Results</a></li>
-    <li><a href="#why">Why it fails</a></li>
-    <li><a href="#fix">Fix</a></li>
-    <li><a href="#video">Extra video</a></li>
-    <li><a href="#details">Details</a></li>
-  </ul>
-</div></nav>
-
-<header class="hero gutter" id="top"><div class="container">
-  <div style="display:grid;gap:22px">
-    <div class="eyebrow">LIBERO-Goal · video-action policies · Dec 2026</div>
-    <h1>Does action-free video help a robot when demos are scarce?</h1>
-    <p class="lede">I trained a video-action policy: LTX-Video 2B predicts the next 16 camera frames and an inverse dynamics model turns them into actions. With 3 or 10 demos per task it reached 8.5% success where behaviour cloning reached 84.5%, and up to 72 tasks of action-free video did not close the gap. Most of the failure traces to the first move, where the model makes little use of the instruction.</p>
-    <div class="meta"><span>Felix Wang</span><span>Code: <a href="https://github.com/FelixW1020/vidact" style="color:inherit">github.com/FelixW1020/vidact</a></span><span>200 episodes per policy</span><span>Updated 14 Dec 2026</span></div>
-  </div>
-  <figure class="rollout">
-    <img src="img/rollout_main.gif" width="576" height="222" alt="Three robot arms on the same kitchen episode side by side. Left, behaviour cloning places the wine bottle on the cabinet. Middle, the video-model policy wanders until timeout. Right, the video policy with the episode-start fix also places the bottle.">
-    <div class="panels">
-      <div>Behaviour cloning <span class="chip ok">success · 95 steps</span></div>
-      <div>Video model → IDM <span class="chip bad">timeout · 300 steps</span></div>
-      <div>…with episode-start fix <span class="chip ok">success · 126 steps</span></div>
-    </div>
-    <figcaption>“Put the wine bottle on top of the cabinet”, initial state 5, 10 demos per task. Single episodes are noisy; the numbers below use 200 episodes per policy.</figcaption>
-  </figure>
-</div></header>
-
-<section class="strip gutter" aria-label="Headline results" id="result"><div class="container">
-  <div class="eyebrow">Closed-loop success, 10 demos per task, the same 200 episodes</div>
-  <div class="stats">
-    <div class="stat"><div class="k">Behaviour cloning</div><div class="v">84.5%</div><div class="meter"><i style="width:84.5%;background:var(--s-bc)"></i></div><div class="d">same network, no predicted frames</div></div>
-    <div class="stat"><div class="k">SmolVLA</div><div class="v">87.5%</div><div class="meter"><i style="width:87.5%;background:var(--s-vla)"></i></div><div class="d">pretrained vision-language-action model</div></div>
-    <div class="stat"><div class="k">Video model → IDM</div><div class="v">8.5%</div><div class="meter"><i style="width:8.5%;background:var(--s-va)"></i></div><div class="d">the video-action policy</div></div>
-    <div class="stat"><div class="k">…with episode-start fix</div><div class="v">19.5%</div><div class="meter"><i style="width:19.5%;background:var(--s-fix)"></i></div><div class="d">start oversampling + guidance</div></div>
-  </div>
-</div></section>
-
-<section class="sec gutter dark" id="why"><div class="container">
-  <div class="rail"><div class="num">01</div><div class="eyebrow">Why it fails</div><h2>It ignores the instruction at the first move</h2></div>
-  <div class="main">
-    <p>At the start of a LIBERO-Goal episode all ten tasks look the same, so the instruction is the only cue. Swapping in a wrong instruction barely changes the model's first prediction, and the arm moves toward the middle of the table.</p>
-    <figure>
-      <img src="img/task7_init0.gif" width="576" height="222" loading="lazy" alt="Turn on the stove: behaviour cloning reaches the knob; both video policies move to the middle of the table and wander.">
+<div class="mnav gutter"><div class="in"><b>vidact</b><nav><a href="#why">Why it fails</a><a href="#fix">Fix</a><a href="#video">Extra video</a><a href="#details">Details</a></nav></div></div>
+<div class="gutter"><div class="dhead">
+  <h1>Tracing a video-action policy's failure to its first move</h1>
+  <p class="sub">I trained a video-action policy: LTX-Video 2B predicts the next 16 camera frames and an inverse dynamics model turns them into actions. With 3 or 10 demos per task it reached 8.5% success where behaviour cloning reached 84.5%, and up to 72 tasks of action-free video did not close the gap. Most of the failure traces to the first move, where the model makes little use of the instruction.</p>
+  <div class="byline"><span>Felix Wang</span><span>Code: <a href="https://github.com/FelixW1020/vidact" style="color:inherit">github.com/FelixW1020/vidact</a></span><span>200 episodes per policy</span><span>Updated 14 Dec 2026</span></div>
+</div></div>
+<div class="gutter"><div class="dwide"><figure class="rollout-fig">
+      <img src="img/rollout_main.gif" width="576" height="222" alt="Three robot arms on the same kitchen episode side by side.">
+      <div class="panels lightpanels">
+        <div>Behaviour cloning <span class="chip ok">success · 95 steps</span></div>
+        <div>Video model → IDM <span class="chip bad">timeout · 300 steps</span></div>
+        <div>…with episode-start fix <span class="chip ok">success · 126 steps</span></div>
+      </div>
+      <figcaption>“Put the wine bottle on top of the cabinet”, initial state 5, 10 demos per task. Single episodes are noisy; the numbers below use 200 episodes per policy.</figcaption>
+    </figure></div></div>
+<div class="d-col">
+<div class="gutter"><div class="col">
+  
+  <h2 id="why">It ignores the instruction at the first move</h2>
+  <p>At the start of a LIBERO-Goal episode all ten tasks look the same, so the instruction is the only cue. Swapping in a wrong instruction barely changes the model's first prediction, and the arm moves toward the middle of the table.</p>
+  <figure>
+      <img src="img/task7_init0.gif" width="576" height="222" alt="Turn on the stove: three policies side by side.">
       <figcaption>“Turn on the stove”, initial state 0. BC goes to the knob and succeeds; both video policies head for the middle of the table and wander until the 300-step limit.</figcaption>
     </figure>
-    <div class="card">
+  <div class="fig">
       <h3>Action error with the right vs a wrong instruction</h3>
       <div class="legend"><span><i class="sw dot" style="background:var(--s-va)"></i>right instruction</span><span><i class="sw dot" style="background:var(--s-vla)"></i>wrong instruction</span></div>
-      <div class="chart" id="c-prompt" data-label="Action error with right and wrong instruction at the start and once moving"></div>
+      <div class="chart" id="c-prompt" data-label="Action error with right and wrong instruction"></div>
       <p class="note">L1 error on normalised arm actions, lower is better. A small gap means the instruction has little effect.</p>
     </div>
-    <div class="callout">When behaviour cloning makes the first 16 steps and the video policy takes over, success rises from 8% to 48% on the same 50 episodes.</div>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="fix"><div class="container">
-  <div class="rail"><div class="num">02</div><div class="eyebrow">The fix</div><h2>Train harder on the first move</h2></div>
-  <div class="main">
-    <p>I retrained the 10-demo video model with a quarter of each batch drawn from episode starts and 10% instruction dropout, then sampled with classifier-free guidance (scale 4, chosen on held-out demos). Success rose from 8.5% to 19.5%, mostly on two tasks. It is still well below behaviour cloning.</p>
-    <div class="trio">
-      <div><b>8.5 → 19.5%</b><span>closed-loop success, 200 episodes</span></div>
-      <div><b>2 → 13 / 20</b><span>wine bottle on top of the cabinet</span></div>
-      <div><b>2 → 9 / 20</b><span>push the plate to the stove</span></div>
-    </div>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="video"><div class="container">
-  <div class="rail"><div class="num">03</div><div class="eyebrow">Extra video</div><h2>More video, same robot</h2></div>
-  <div class="main">
-    <p>The action-free pool is LIBERO-90: the same robot doing other tasks, actions discarded, mixed in as half of each batch. At 3 demos it lowered the video model's held-out loss by 6% and stopped it overfitting.</p>
-    <div class="card">
+  <p><b>When behaviour cloning makes the first 16 steps and the video policy takes over, success rises from 8% to 48% on the same 50 episodes.</b></p>
+  <h2 id="fix">Train harder on the first move</h2>
+  <p>I retrained the 10-demo video model with a quarter of each batch drawn from episode starts and 10% instruction dropout, then sampled with classifier-free guidance (scale 4, chosen on held-out demos). Success rose from 8.5% to 19.5%, mostly on two tasks. It is still well below behaviour cloning.</p>
+  <ul class="plainlist">
+      <li><b>8.5 → 19.5%</b> closed-loop success, 200 episodes</li>
+      <li><b>2 → 13 / 20</b> wine bottle on top of the cabinet</li>
+      <li><b>2 → 9 / 20</b> push the plate to the stove</li>
+    </ul>
+  <h2 id="video">More video, same robot</h2>
+  <p>The action-free pool is LIBERO-90: the same robot doing other tasks, actions discarded, mixed in as half of each batch. At 3 demos it lowered the video model's held-out loss by 6% and stopped it overfitting.</p>
+  <div class="fig">
       <h3>Action error with predicted futures, against pool size</h3>
       <div class="legend"><span><i class="sw" style="background:var(--s-va)"></i>video model → IDM</span><span><i class="dash bc"></i>BC</span><span><i class="dash"></i>true future frames</span></div>
       <div class="multiples">
@@ -279,16 +284,9 @@ footer a { color: var(--sky); font: 400 13px/1.4 var(--mono); }
         <div><div class="eyebrow">10 demos / task</div><div class="chart" id="c-pool10" data-label="Action error vs pool size, 10 demos"></div></div>
       </div>
     </div>
-    <p>Action error from predicted frames stayed flat from 0 to 72 pool tasks, and closed-loop success did not improve: 2.5% → 4.0% at 3 demos, 8.5% → 4.5% at 10.</p>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="details"><div class="container">
-  <div class="rail"><div class="num">04</div><div class="eyebrow">Details</div><h2>Setup and full results</h2></div>
-  <div class="main">
-    <div class="card">
-      <h3>Setup</h3>
-      <div class="kv">
+  <p>Action error from predicted frames stayed flat from 0 to 72 pool tasks, and closed-loop success did not improve: 2.5% → 4.0% at 3 demos, 8.5% → 4.5% at 10.</p>
+  <h2 id="details">Setup and full results</h2>
+  <div class="kv">
         <div><span class="k">Benchmark</span><span class="v">LIBERO-Goal, 10 tasks in one scene. 3 or 10 demos per task; 5 per task held out.</span></div>
         <div><span class="k">Evaluation</span><span class="v">200 episodes per policy (initial states 0–19 × 10 tasks), 300 steps max, re-plan every 8 steps.</span></div>
         <div><span class="k">Video model</span><span class="v">LTX-Video 0.9.5 (2B), LoRA r128, 512 px. 9 context frames → 16 future frames. 6k steps.</span></div>
@@ -296,10 +294,8 @@ footer a { color: var(--sky); font: 400 13px/1.4 var(--mono); }
         <div><span class="k">Baselines</span><span class="v">Behaviour cloning (same network, no predicted frames); SmolVLA fine-tuned on the same demos.</span></div>
         <div><span class="k">Action-free pool</span><span class="v">LIBERO-90 video, 0–72 tasks, actions discarded, half of each training batch.</span></div>
       </div>
-    </div>
-    <div class="card">
-      <h3>Closed-loop success, all runs</h3>
-      <div class="scroll"><table>
+  <h3 style="margin-top:12px">Closed-loop success, all runs</h3>
+  <div class="scroll"><table>
         <thead><tr><th>Policy</th><th class="num">3 demos</th><th class="num">10 demos</th><th class="num">Episodes</th></tr></thead>
         <tbody>
           <tr><td>Behaviour cloning</td><td class="num">64.5%</td><td class="num">84.5%</td><td class="num">200</td></tr>
@@ -311,31 +307,15 @@ footer a { color: var(--sky); font: 400 13px/1.4 var(--mono); }
         </tbody>
       </table></div>
       <p class="note">One training seed per setting. Differences of a few points are within noise.</p>
-    </div>
-    <div class="card">
-      <h3>Offline check vs closed loop</h3>
-      <p style="font-size:15px">On 151 held-out moments, actions from predicted frames were 5% worse than behaviour cloning (L1 0.431 vs 0.412). In closed loop the gap was about 10×. The offline set sampled only t ≥ 16, after the demonstrator had committed to a goal, so it never tested the first move.</p>
-    </div>
-    <div class="info">
-      <div><div class="eyebrow">Code and data</div><p><a href="https://github.com/FelixW1020/vidact">github.com/FelixW1020/vidact</a>: training, evaluation, results files and the scripts behind every figure.</p></div>
-      <div><div class="eyebrow">Not finished</div><p>The episode-start fix with 72 pool tasks. The GPU machine running it was shut down before it completed.</p></div>
-    </div>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="takeaway"><div class="container">
-  <div class="rail"><div class="num">→</div><div class="eyebrow">Takeaways</div><h2>What I take from it</h2></div>
-  <div class="main">
-    <p>With a small video model fine-tuned on a few demos, action-free video of other tasks did not help, because the limiting factor was committing to the instructed goal before the arm moves.</p>
-    <p>Offline checks for closed-loop policies should include those early moments. Mine sampled t ≥ 16 and missed the problem.</p>
-  </div>
-</div></section>
-
-<footer class="gutter"><div class="container">
-  <div><b>vidact</b><p>Felix Wang · code, results and figure scripts at <a href="https://github.com/FelixW1020/vidact" style="font-family:inherit;font-size:inherit">github.com/FelixW1020/vidact</a></p></div>
-  <a href="https://felixw1020.github.io/idm-robustness/">Earlier study: IDM robustness on SO-101 →</a>
-</div></footer>
-
+  <h3 style="margin-top:12px">Offline check vs closed loop</h3>
+  <p>On 151 held-out moments, actions from predicted frames were 5% worse than behaviour cloning (L1 0.431 vs 0.412). In closed loop the gap was about 10×. The offline set sampled only t ≥ 16, after the demonstrator had committed to a goal, so it never tested the first move.</p>
+  <p><b>Code and data.</b> <a href="https://github.com/FelixW1020/vidact">github.com/FelixW1020/vidact</a>: training, evaluation, results files and the scripts behind every figure.</p>
+    <p><b>Not finished.</b> The episode-start fix with 72 pool tasks. The GPU machine running it was shut down before it completed.</p>
+  <h2>What I take from it</h2>
+  <p>With a small video model fine-tuned on a few demos, action-free video of other tasks did not help, because the limiting factor was committing to the instructed goal before the arm moves.</p>
+  <p>Offline checks for closed-loop policies should include those early moments. Mine sampled t ≥ 16 and missed the problem.</p>
+</div></div>
+</div><div class="mfoot gutter"><div class="in"><span>Felix Wang · code, results and figure scripts at <a href="https://github.com/FelixW1020/vidact">github.com/FelixW1020/vidact</a></span><a href="https://felixw1020.github.io/idm-robustness/">Earlier study: IDM robustness on SO-101 →</a></div></div>
 <div id="tip" role="tooltip"></div>
 <script>
 (() => {
