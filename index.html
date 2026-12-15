@@ -191,383 +191,90 @@ footer a { color: var(--sky); font: 400 13px/1.4 var(--mono); }
 <nav class="nav gutter" aria-label="Sections"><div class="container">
   <a class="brand" href="#top"><i></i><b>vidact</b><span>a LIBERO-Goal study</span></a>
   <ul>
-    <li><a href="#closed-loop">Results</a></li>
-    <li><a href="#offline">Offline check</a></li>
-    <li><a href="#pool">Action-free video</a></li>
-    <li><a href="#failure">First move</a></li>
+    <li><a href="#result">Result</a></li>
+    <li><a href="#why">Why</a></li>
     <li><a href="#fix">Fix</a></li>
-    <li><a href="#methods">Methods</a></li>
+    <li><a href="#video">Extra video</a></li>
   </ul>
 </div></nav>
 
 <header class="hero gutter" id="top"><div class="container">
   <div style="display:grid;gap:22px">
-    <div class="eyebrow">Video-action policies · 3 or 10 demos per task · Dec 2026</div>
+    <div class="eyebrow">Robot learning · Dec 2026</div>
     <h1>Does action-free video help a robot when demos are scarce?</h1>
-    <p class="lede">A video model imagines the next 16 camera frames; an inverse dynamics model reads the robot's actions off them. With 3 or 10 labelled demos per task plus up to 72 tasks of action-free robot video, the extra video made the predictions better and the robot no better. The policy failed at its very first move, where it barely listened to the instruction.</p>
-    <div class="meta"><span>Felix Wang</span><span>LTX-Video 2B + LoRA · ResNet-18 IDM</span><span>1,800+ simulated episodes</span><span>Updated 14 Dec 2026</span></div>
+    <p class="lede">I trained a robot policy that imagines the next half-second of video, then works out the actions to get there. With only a few demos per task it lost badly to plain imitation, and extra robot video didn't help. The reason: it ignored the instruction at the very first move.</p>
   </div>
   <figure class="rollout">
-    <img src="img/rollout_main.gif" width="576" height="222" alt="Three robot arms on the same kitchen episode side by side. Left, behaviour cloning places the wine bottle on the cabinet. Middle, the video-model policy wanders until timeout. Right, the video policy with the episode-start fix also places the bottle.">
+    <img src="img/rollout_main.gif" width="576" height="222" alt="Three robot arms on the same kitchen episode side by side. Left, behaviour cloning places the wine bottle on the cabinet. Middle, the video policy wanders until timeout. Right, the video policy with the episode-start fix also places the bottle.">
     <div class="panels">
-      <div>Behaviour cloning <span class="chip ok">success · 95 steps</span></div>
-      <div>Video model → IDM <span class="chip bad">timeout · 300 steps</span></div>
-      <div>…with episode-start fix <span class="chip ok">success · 126 steps</span></div>
+      <div>Plain imitation <span class="chip ok">success</span></div>
+      <div>Video policy <span class="chip bad">timeout</span></div>
+      <div>Video policy + fix <span class="chip ok">success</span></div>
     </div>
-    <figcaption>“Put the wine bottle on top of the cabinet”, initial state 5, 10 demos per task. Single episodes are noisy; every number below uses 200 episodes per policy.</figcaption>
   </figure>
 </div></header>
 
-<section class="strip gutter" aria-label="Headline results"><div class="container">
-  <div class="eyebrow">Closed-loop success, 10 demos per task, the same 200 episodes</div>
+<section class="strip gutter" aria-label="Headline results" id="result"><div class="container">
+  <div class="eyebrow">Success rate, 10 demos per task, 200 simulated episodes each</div>
   <div class="stats">
-    <div class="stat"><div class="k">Behaviour cloning</div><div class="v">84.5%</div><div class="meter"><i style="width:84.5%;background:var(--s-bc)"></i></div><div class="d">same network, no imagined future</div></div>
-    <div class="stat"><div class="k">SmolVLA</div><div class="v">87.5%</div><div class="meter"><i style="width:87.5%;background:var(--s-vla)"></i></div><div class="d">pretrained vision-language-action model</div></div>
-    <div class="stat"><div class="k">Video model → IDM</div><div class="v">8.5%</div><div class="meter"><i style="width:8.5%;background:var(--s-va)"></i></div><div class="d">the video-action policy</div></div>
-    <div class="stat"><div class="k">…with episode-start fix</div><div class="v">19.5%</div><div class="meter"><i style="width:19.5%;background:var(--s-fix)"></i></div><div class="d">start oversampling + guidance</div></div>
+    <div class="stat"><div class="k">Plain imitation (BC)</div><div class="v">84.5%</div><div class="meter"><i style="width:84.5%;background:var(--s-bc)"></i></div></div>
+    <div class="stat"><div class="k">SmolVLA</div><div class="v">87.5%</div><div class="meter"><i style="width:87.5%;background:var(--s-vla)"></i></div></div>
+    <div class="stat"><div class="k">Video policy</div><div class="v">8.5%</div><div class="meter"><i style="width:8.5%;background:var(--s-va)"></i></div></div>
+    <div class="stat"><div class="k">Video policy + fix</div><div class="v">19.5%</div><div class="meter"><i style="width:19.5%;background:var(--s-fix)"></i></div></div>
   </div>
 </div></section>
 
-<section class="sec gutter" id="summary"><div class="container">
-  <div class="rail"><div class="num">—</div><div class="eyebrow">Summary</div><h2>Five findings</h2></div>
+<section class="sec gutter dark" id="why"><div class="container">
+  <div class="rail"><div class="num">01</div><div class="eyebrow">Why it fails</div><h2>It ignores the instruction at the first move</h2></div>
   <div class="main">
-    <ol class="findings">
-      <li><span class="n">01</span><div><h3>In closed loop the video-action policy loses badly to plain behaviour cloning.</h3><p>2.5–8.5% where BC reaches 64.5–84.5% and SmolVLA 72.5–87.5%, on the same 200 episodes.</p></div></li>
-      <li><span class="n">02</span><div><h3>The offline check said it was close.</h3><p>Actions read from predicted futures were only about 5% worse than BC on held-out moments. From the true future frames they were about 8% better.</p></div></li>
-      <li><span class="n">03</span><div><h3>The failure happens at the first move.</h3><p>All ten tasks look identical at t = 0 and the model barely uses the instruction there. Letting BC make the first 16 steps lifts the video policy from 8% to 48% on the same 50 episodes.</p></div></li>
-      <li><span class="n">04</span><div><h3>A training-side fix more than doubles success: 8.5% → 19.5%.</h3><p>Oversampling episode starts and adding classifier-free guidance makes the model follow the instruction at t = 0. It is still far behind BC.</p></div></li>
-      <li><span class="n">05</span><div><h3>Action-free video improved the video model and did not help the actions.</h3><p>It stopped the 3-demo model overfitting and cut its held-out loss 6%. Action error stayed flat from 0 to 72 pool tasks, and closed-loop success did not rise.</p></div></li>
-    </ol>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="how"><div class="container">
-  <div class="rail"><div class="num">00</div><div class="eyebrow">Background</div><h2>How a video-action policy works</h2></div>
-  <div class="main">
-    <p>A video-action policy splits control into two models. A <b>video model</b> imagines the next half-second of camera frames from the recent frames and the instruction. An <b>inverse dynamics model (IDM)</b> looks at “now” and “imagined future” and outputs the motor commands that connect them.</p>
-    <p>Only the IDM needs action labels. The video model can learn from any footage of the robot, including video where no actions were recorded. If that transfer works, a new task needs far fewer teleoperated demos. This study holds the labelled data fixed and tiny and varies only how much action-free video the video model sees.</p>
-    <div class="card">
-      <h3>The pipeline</h3>
-      <div class="scroll"><table>
-        <thead><tr><th>Stage</th><th>Input</th><th>Output</th></tr></thead>
-        <tbody>
-          <tr><td><b>Video model</b><br><span class="note">LTX-Video 2B + LoRA r128, 512 px</span></td><td>last 9 front-camera frames + the task instruction</td><td>16 predicted future frames (uses +4, +8, +12, +16)</td></tr>
-          <tr><td><b>IDM</b><br><span class="note">ResNet-18 + MLP</span></td><td>current front and wrist frames, 4 predicted frames, 8-d state</td><td>16 × 7 action chunk</td></tr>
-          <tr><td><b>Robot</b></td><td>the action chunk</td><td>runs 8 steps, then re-plans</td></tr>
-        </tbody>
-      </table></div>
-      <p class="note">The control, <b>behaviour cloning (BC)</b>, uses the same network and recipe with no future frames and a task embedding, so the imagined future is the only difference. <b>SmolVLA</b>, a pretrained vision-language-action model, is trained on the same demos as an outside reference.</p>
-    </div>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="closed-loop"><div class="container">
-  <div class="rail"><div class="num">01</div><div class="eyebrow">Closed loop</div><h2>The video policy loses badly to behaviour cloning</h2></div>
-  <div class="main">
-    <p>Every policy ran the same 200 episodes: LIBERO's fixed initial states 0–19 for each of the 10 tasks, 300 steps maximum, in one shared harness with the same image orientation and gripper handling.</p>
-    <div class="card">
-      <h3>Closed-loop success rate, 200 episodes per bar</h3>
-      <div class="legend"><span><i class="sw" style="background:var(--s-bc)"></i>BC</span><span><i class="sw" style="background:var(--s-vla)"></i>SmolVLA</span><span><i class="sw" style="background:var(--s-va)"></i>Video model → IDM, no pool</span><span><i class="sw" style="background:var(--s-fix)"></i>…with episode-start fix</span></div>
-      <div class="chart" id="c-success" data-label="Grouped bar chart of closed-loop success"></div>
-      <p class="note">The fix was trained only at 10 demos per task, so the 3-demo slot is empty.</p>
-    </div>
-    <p>Per task the gap is uneven. The video policy solves some episodes of the two wine-bottle tasks and almost nothing else. Drawer, cream-cheese and stove-knob tasks need a precise first approach to a small target, and they stay near zero for every video variant.</p>
-    <div class="card">
-      <h3>Successes out of 20 episodes, by task</h3>
-      <div class="scroll"><table class="heat" id="heat"></table></div>
-      <p class="note">“Video” is the video model → IDM policy; “72 pool” adds 72 LIBERO-90 tasks of action-free video to the video model's training.</p>
-    </div>
-    <p>SmolVLA's vision-language pretraining is worth about 8 points over BC at 3 demos (cream cheese: 14/20 against 3/20). The gap shrinks to 3 points at 10 demos.</p>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="offline"><div class="container">
-  <div class="rail"><div class="num">02</div><div class="eyebrow">Offline check</div><h2>Offline, it looked close</h2></div>
-  <div class="main">
-    <p>Before the slow closed-loop runs I measured how well actions can be read off the predictions. 151 moments from held-out demos; the IDM gets four kinds of “future” and its 16-step action chunk is scored against what the demonstrator did (L1 on normalised arm actions, lower is better).</p>
-    <div class="card">
-      <h3>Action error by what the IDM sees as the future <small>· 3 demos, 72 pool tasks</small></h3>
-      <div class="chart" id="c-diag" data-label="Dot plot of action error per future type"></div>
-    </div>
-    <ul class="bul">
-      <li><b>The future carries real action information.</b> With true future frames the IDM beats BC (0.381 against 0.412).</li>
-      <li><b>Predictions recover about 60%</b> of the gap between “no motion” and “true future”, but land 5% behind BC. PSNR against the true frames is 25 dB.</li>
-      <li><b>More sampling steps change nothing</b> (12 → 24 steps: 0.435), so the limit is what the model learned, not the sampler.</li>
-      <li><b>Retraining the IDM on the video model's own predictions</b> brings the error to 0.422, still behind BC. The IDM learned to trust the futures less and drifted toward BC: its error with true futures rose to 0.403.</li>
-    </ul>
-    <div class="scroll"><table>
-      <caption>All offline runs. True-future, BC and no-motion columns don't depend on the video model, which is why they repeat within each demo count. Gripper open/close is 94.5–96.6% correct everywhere, so only arm error is shown.</caption>
-      <thead><tr><th>Video model</th><th class="num">True futures</th><th class="num">BC</th><th class="num">Predicted</th><th class="num">No motion</th><th class="num">PSNR</th></tr></thead>
-      <tbody>
-        <tr><td>3 demos, no pool</td><td class="num">0.381</td><td class="num">0.412</td><td class="num">0.435</td><td class="num">0.500</td><td class="num">25.0 dB</td></tr>
-        <tr><td>3 demos, 18 pool tasks</td><td class="num">0.381</td><td class="num">0.412</td><td class="num">0.438</td><td class="num">0.500</td><td class="num">25.4 dB</td></tr>
-        <tr><td>3 demos, 36 pool tasks</td><td class="num">0.381</td><td class="num">0.412</td><td class="num">0.430</td><td class="num">0.500</td><td class="num">25.4 dB</td></tr>
-        <tr><td>3 demos, 72 pool tasks</td><td class="num">0.381</td><td class="num">0.412</td><td class="num">0.431</td><td class="num">0.500</td><td class="num">25.1 dB</td></tr>
-        <tr><td>… 24 sampling steps</td><td class="num">0.381</td><td class="num">0.412</td><td class="num">0.435</td><td class="num">0.500</td><td class="num">24.8 dB</td></tr>
-        <tr><td>… IDM retrained on predictions</td><td class="num">0.403</td><td class="num">0.412</td><td class="num">0.422</td><td class="num">0.442</td><td class="num">25.1 dB</td></tr>
-        <tr><td>10 demos, no pool</td><td class="num">0.320</td><td class="num">0.378</td><td class="num">0.394</td><td class="num">0.476</td><td class="num">25.5 dB</td></tr>
-        <tr><td>10 demos, 72 pool tasks</td><td class="num">0.320</td><td class="num">0.378</td><td class="num">0.404</td><td class="num">0.476</td><td class="num">25.3 dB</td></tr>
-      </tbody>
-    </table></div>
+    <p>At the start of every episode all ten tasks look identical, so only the instruction says where to go. The video model barely uses it there, so the arm heads for the middle of the table and never recovers.</p>
     <figure>
-      <img src="img/grid_004.png" width="512" height="256" loading="lazy" alt="Two rows of four frames. Top: true frames at plus 4, 8, 12 and 16 steps. Bottom: predicted frames, where the arm trails behind and blurs by plus 16.">
-      <figcaption>Top: true frames at +4, +8, +12, +16 steps. Bottom: predicted. The arm heads the right way but trails the real one and smears by +16.</figcaption>
+      <img src="img/task7_init0.gif" width="576" height="222" loading="lazy" alt="Turn on the stove: plain imitation reaches the knob; both video policies move to the middle of the table and wander.">
+      <figcaption>“Turn on the stove.” Plain imitation goes to the knob; both video policies wander.</figcaption>
     </figure>
-    <div class="pair">
-      <figure><img src="img/grid_000.png" width="512" height="256" loading="lazy" alt="Another held-out moment: true frames on top, predicted below."><figcaption>Another held-out moment.</figcaption></figure>
-      <figure><img src="img/grid_008.png" width="512" height="256" loading="lazy" alt="A third held-out moment: true frames on top, predicted below."><figcaption>Scene and objects are right; fine arm and gripper detail degrades.</figcaption></figure>
-    </div>
-    <div class="callout">A 5% gap offline became a 10× gap in closed loop. The offline check only sampled t ≥ 16, after the demonstrator had already shown the goal.</div>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="pool"><div class="container">
-  <div class="rail"><div class="num">03</div><div class="eyebrow">Action-free video</div><h2>Better video, same actions</h2></div>
-  <div class="main">
-    <p>The pool is LIBERO-90: the same robot doing other tasks in other scenes, 30 videos per task, actions thrown away. Subsets are nested (0, 18, 36, 72 tasks), and each batch is half target demos and half pool clips, so every condition sees the target demos equally often.</p>
     <div class="card">
-      <h3>Video model held-out loss, 3 demos per task</h3>
-      <div class="legend"><span><i class="sw" style="background:var(--r1)"></i>no pool</span><span><i class="sw" style="background:var(--r2)"></i>18 tasks</span><span><i class="sw" style="background:var(--r3)"></i>36 tasks</span><span><i class="sw" style="background:var(--r4)"></i>72 tasks</span></div>
-      <div class="chart" id="c-loss" data-label="Line chart of held-out flow-matching loss over training steps"></div>
-      <p class="note">Flow-matching loss on held-out target demos with fixed noise. Step 0 (0.168 for every run) is left off so the differences are visible.</p>
+      <h3>Action error with the right vs a wrong instruction</h3>
+      <div class="legend"><span><i class="sw dot" style="background:var(--s-va)"></i>right instruction</span><span><i class="sw dot" style="background:var(--s-vla)"></i>wrong instruction</span></div>
+      <div class="chart" id="c-prompt" data-label="Action error with right and wrong instruction at the start and once moving"></div>
+      <p class="note">A small gap means the instruction barely changes what the model does.</p>
     </div>
-    <p><b>For the video model, the pool works.</b> With 3 demos and no pool, held-out loss turns upward after step 1,000: the model is memorising 30 episodes. Any pool stops that, and loss settles near 0.110, 6% below the no-pool best. With 10 demos the target data alone avoids overfitting, and the 72-task pool slightly raises the loss (0.0941 → 0.0961).</p>
-    <div class="card">
-      <h3>Action error with predicted futures, against pool size</h3>
-      <div class="legend"><span><i class="sw" style="background:var(--s-va)"></i>video model → IDM</span><span><i class="dash bc"></i>BC</span><span><i class="dash"></i>true future frames</span></div>
-      <div class="multiples">
-        <div><div class="eyebrow">3 demos / task</div><div class="chart" id="c-pool3" data-label="Action error vs pool size, 3 demos"></div></div>
-        <div><div class="eyebrow">10 demos / task</div><div class="chart" id="c-pool10" data-label="Action error vs pool size, 10 demos"></div></div>
-      </div>
-    </div>
-    <p><b>For the actions, it does nothing.</b> Error moves less than 0.01 across 0 → 72 pool tasks at 3 demos, within noise, and gets slightly worse at 10. Closed loop agrees: 2.5% → 4.0% at 3 demos, 8.5% → 4.5% at 10.</p>
-    <div class="scroll"><table>
-      <caption>The full pool sweep.</caption>
-      <thead><tr><th>Demos</th><th>Pool</th><th class="num">Best held-out loss</th><th class="num">Action error</th><th class="num">PSNR</th><th class="num">Closed loop</th></tr></thead>
-      <tbody>
-        <tr><td>3</td><td>none</td><td class="num">0.117 at 1k, then 0.130</td><td class="num">0.435</td><td class="num">25.0 dB</td><td class="num">2.5%</td></tr>
-        <tr><td>3</td><td>9 tasks</td><td class="num">0.113 at 2k (cut short)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
-        <tr><td>3</td><td>18 tasks</td><td class="num">0.111</td><td class="num">0.438</td><td class="num">25.4 dB</td><td class="num">—</td></tr>
-        <tr><td>3</td><td>36 tasks</td><td class="num">0.110</td><td class="num">0.430</td><td class="num">25.4 dB</td><td class="num">—</td></tr>
-        <tr><td>3</td><td>72 tasks</td><td class="num">0.110</td><td class="num">0.431</td><td class="num">25.1 dB</td><td class="num">4.0%</td></tr>
-        <tr><td>10</td><td>none</td><td class="num">0.094</td><td class="num">0.394</td><td class="num">25.5 dB</td><td class="num">8.5%</td></tr>
-        <tr><td>10</td><td>72 tasks</td><td class="num">0.096</td><td class="num">0.404</td><td class="num">25.3 dB</td><td class="num">4.5%</td></tr>
-      </tbody>
-    </table></div>
-    <p>A likely reason, not tested: flow-matching loss weights every pixel equally, while the IDM cares about a small region, where the gripper and the object it touches will be. Video of other scenes improves background and lighting more than the arm motion the IDM needs. The bigger reason is the next section: the policy fails where reading the instruction matters, and video of other tasks says nothing about these instructions.</p>
-  </div>
-</div></section>
-
-<section class="sec gutter dark" id="failure"><div class="container">
-  <div class="rail"><div class="num">04</div><div class="eyebrow">Failure analysis</div><h2>The policy fails at its first move</h2></div>
-  <div class="main">
-    <figure>
-      <img src="img/task7_init0.gif" width="576" height="222" loading="lazy" alt="Turn on the stove, three policies side by side. BC reaches the knob and succeeds; both video policies move to the middle of the table and wander.">
-      <figcaption>“Turn on the stove”, initial state 0. BC goes to the knob and succeeds; both video policies, before and after the fix, head for the middle of the table and wander until the 300-step limit.</figcaption>
-    </figure>
-    <figure>
-      <img src="img/bc_vs_video.png" width="1024" height="384" loading="lazy" alt="Frame strips from four episodes. Top row BC reaches the stove knob on the left; lower rows the video policy lunges to the table centre." style="background:#fff">
-      <figcaption>Frames from 4 episodes of the same task. Top: BC reaches the knob in about 80 steps. Below: the video policy lunges to the middle of the table and twists the gripper.</figcaption>
-    </figure>
-    <div class="scroll"><table>
-      <thead><tr><th>Turn on the stove, 4 episodes</th><th class="num">Success</th><th class="num">Steps</th><th class="num">Mean arm action size</th></tr></thead>
-      <tbody>
-        <tr><td>BC</td><td class="num">4/4</td><td class="num">76–80</td><td class="num">0.173</td></tr>
-        <tr><td>Video model → IDM</td><td class="num">0/4</td><td class="num">300 (timeout)</td><td class="num">0.077</td></tr>
-      </tbody>
-    </table></div>
-    <p>The arm isn't just slow; it heads for the wrong place from the start. So I predicted the same held-out moments twice, with the true instruction and with another task's, using identical noise, and read actions off both.</p>
-    <div class="card">
-      <h3>Action error with the true vs a wrong instruction <small>· 10 demos, original model</small></h3>
-      <div class="legend"><span><i class="sw dot" style="background:var(--s-va)"></i>true instruction</span><span><i class="sw dot" style="background:var(--s-vla)"></i>wrong instruction</span></div>
-      <div class="chart" id="c-prompt" data-label="Dumbbell chart of action error with true and wrong instruction at each moment"></div>
-      <p class="note">A wide gap means the instruction changes the prediction. t is the step within the demo.</p>
-    </div>
-    <ul class="bul">
-      <li><b>Once the arm moves, the instruction matters:</b> at t = 8 the wrong one raises action error from 0.35 to 0.52.</li>
-      <li><b>At t = 0 it barely does.</b> Swapping the instruction moves the predicted frames a third as much (0.8 against 2.4 pixel levels), and action error is the worst of any moment.</li>
-      <li><b>The model learned an averaged first move.</b> The IDM turns it into a lunge toward the middle of the table; then the context shows motion toward the wrong object, and the model reads the task from its own mistake.</li>
-      <li><b>The 3-demo model with 72 pool tasks listens even less:</b> at t = 8 the wrong instruction only moves error from 0.414 to 0.448.</li>
-    </ul>
-    <div class="scroll"><table>
-      <caption>Instruction-swap test, all moments. Pixel change is the mean absolute difference (0–255) between the two predictions; the wrong instruction is always the task five places away.</caption>
-      <thead><tr><th>Model</th><th>Moment</th><th class="num">Pixel change</th><th class="num">Error, true</th><th class="num">Error, wrong</th></tr></thead>
-      <tbody>
-        <tr><td rowspan="4">10 demos, no pool</td><td>t = 0, arm still</td><td class="num">0.84</td><td class="num">0.574</td><td class="num">0.640</td></tr>
-        <tr><td>t = 8</td><td class="num">2.38</td><td class="num">0.348</td><td class="num">0.521</td></tr>
-        <tr><td>t = 16</td><td class="num">2.02</td><td class="num">0.294</td><td class="num">0.333</td></tr>
-        <tr><td>t = 48</td><td class="num">2.62</td><td class="num">0.442</td><td class="num">0.463</td></tr>
-        <tr><td rowspan="4">3 demos, 72 pool tasks</td><td>t = 0, arm still</td><td class="num">0.44</td><td class="num">0.569</td><td class="num">0.581</td></tr>
-        <tr><td>t = 8</td><td class="num">1.35</td><td class="num">0.414</td><td class="num">0.448</td></tr>
-        <tr><td>t = 16</td><td class="num">1.52</td><td class="num">0.337</td><td class="num">0.345</td></tr>
-        <tr><td>t = 48</td><td class="num">1.67</td><td class="num">0.479</td><td class="num">0.485</td></tr>
-      </tbody>
-    </table></div>
-    <p><b>Test of the diagnosis:</b> give the video policy a correct start. BC drives the first 16 steps, then the video policy takes over. Even the shortest task takes BC about 80 steps, so the video policy does most of the work.</p>
-    <div class="card">
-      <h3>Success on the same 50 episodes <small>· initial states 0–4 of every task, 10 demos</small></h3>
-      <div class="chart" id="c-hybrid" data-label="Bar chart of success on 50 episodes for five policies"></div>
-    </div>
-    <div class="callout">A correct start takes the video policy from 8% to 48%. The start explains most of the failure; a 30-point gap to BC remains after it.</div>
+    <div class="callout">Proof: letting plain imitation make just the first 16 moves lifts the video policy from 8% to 48%.</div>
   </div>
 </div></section>
 
 <section class="sec gutter" id="fix"><div class="container">
-  <div class="rail"><div class="num">05</div><div class="eyebrow">A training-side fix</div><h2>Teach the model to commit at t = 0</h2></div>
+  <div class="rail"><div class="num">02</div><div class="eyebrow">The fix</div><h2>Train harder on the first move</h2></div>
   <div class="main">
-    <p>I retrained the 10-demo, no-pool video model with the same steps and learning rate and two changes:</p>
-    <ul class="bul">
-      <li><b>Episode-start oversampling.</b> A quarter of each batch comes from clips whose context reaches back to t = 0, so the still, ambiguous start is no longer rare in training.</li>
-      <li><b>Text dropout and classifier-free guidance.</b> 10% of the time the instruction is replaced with an empty prompt. At sampling time the prediction is pushed away from the unconditioned one: <span class="mono">v = v<sub>uncond</sub> + s · (v<sub>cond</sub> − v<sub>uncond</sub>)</span>.</li>
-    </ul>
-    <div class="card">
-      <h3>Does the instruction matter now? <small>· 10 demos per task</small></h3>
-      <div class="legend"><span><i class="sw dot" style="background:var(--s-va)"></i>true instruction</span><span><i class="sw dot" style="background:var(--s-vla)"></i>wrong instruction</span></div>
-      <div class="chart" id="c-fix" data-label="Dumbbell chart comparing original and fixed models at t=0 and t=8"></div>
-    </div>
+    <p>I retrained the video model with more episode-start examples and a technique (classifier-free guidance) that makes it lean harder on the instruction. Success more than doubled, but it's still far behind plain imitation.</p>
     <div class="trio">
-      <div><b>8.5 → 19.5%</b><span>closed-loop success, 200 episodes</span></div>
-      <div><b>2 → 13 / 20</b><span>wine bottle on top of the cabinet</span></div>
+      <div><b>8.5 → 19.5%</b><span>overall success</span></div>
+      <div><b>2 → 13 / 20</b><span>wine bottle on the cabinet</span></div>
       <div><b>2 → 9 / 20</b><span>push the plate to the stove</span></div>
     </div>
-    <ul class="bul">
-      <li><b>The fix does what it was meant to do.</b> At the still start a wrong instruction now raises action error from 0.40 to 0.67; before, only from 0.57 to 0.64. With the right instruction the error falls from 0.57 to 0.40.</li>
-      <li><b>It is still far from BC</b> (84.5%) and the BC-start hybrid (48% on the same 50 episodes). Drawer, cream-cheese and stove-knob tasks stay at 0–1 of 20: they need a precise approach to a small target that a blurry 512 px prediction from 10 demos can't give the IDM.</li>
-    </ul>
-    <div class="scroll"><table>
-      <caption>Choosing the guidance scale on held-out demos, never on the simulator: lowest mean true-instruction error over t = 0, 8, 16.</caption>
-      <thead><tr><th>Guidance</th><th class="num">t = 0 true / wrong</th><th class="num">t = 8 true / wrong</th><th class="num">t = 16 true / wrong</th><th class="num">Mean true</th></tr></thead>
-      <tbody>
-        <tr><td>1 (none)</td><td class="num">0.435 / 0.661</td><td class="num">0.320 / 0.542</td><td class="num">0.303 / 0.324</td><td class="num">0.353</td></tr>
-        <tr><td>2</td><td class="num">0.399 / 0.687</td><td class="num">0.302 / 0.630</td><td class="num">0.298 / 0.346</td><td class="num">0.333</td></tr>
-        <tr><td><b>4 (chosen)</b></td><td class="num">0.398 / 0.672</td><td class="num">0.292 / 0.670</td><td class="num">0.296 / 0.382</td><td class="num"><b>0.329</b></td></tr>
-      </tbody>
-    </table></div>
-    <p class="note">Guidance adds an unconditioned pass, so a closed-loop run of the fixed policy takes about twice as long. The fixed model's held-out loss is unchanged (0.0940 against 0.0941).</p>
   </div>
 </div></section>
 
-<section class="sec gutter" id="takeaways"><div class="container">
-  <div class="rail"><div class="num">→</div><div class="eyebrow">Takeaways</div><h2>What I take from it</h2></div>
+<section class="sec gutter" id="video"><div class="container">
+  <div class="rail"><div class="num">03</div><div class="eyebrow">Extra video</div><h2>More video, same robot</h2></div>
   <div class="main">
-    <p>With a small video model fine-tuned on a few demos, the amount of video is not the bottleneck. The bottleneck is whether the model commits to the instructed goal before any motion makes the goal visible. Generic action-free video of other tasks can't teach that; language-grounded pretraining at much larger scale could, and so could training that targets the ambiguous start directly, which the fix begins to do.</p>
-    <p>The offline check was cheap and useful for splitting error between the two models, and wrong about what mattered. An offline proxy for a closed-loop policy has to include the moments where the policy has to decide.</p>
-    <h3 style="font-size:22px">Still open</h3>
-    <ul class="bul">
-      <li><b>The fix with 72 pool tasks.</b> The cleanest test of whether action-free video helps once the start is fixed. The rented H100 running it was shut down by the provider before it finished.</li>
-      <li><b>Closed loop for the IDM retrained on predictions.</b> It ran out of GPU memory on a shared machine and wasn't repeated, since it doesn't touch the start problem.</li>
-      <li><b>Seeds.</b> One training seed per condition and 20 initial states per task. Differences of a few points are within noise.</li>
-    </ul>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="log"><div class="container">
-  <div class="rail"><div class="num">↺</div><div class="eyebrow">Run log</div><h2>How the investigation went</h2></div>
-  <div class="main">
-    <div class="scroll"><table class="log"><tbody>
-      <tr><td>12 Dec</td><td>Sanity checks pass: dataset images match the simulator after a 180° flip; replaying dataset actions open-loop succeeds in 7/10 tasks; the VAE reconstructs 512 px frames at 34 dB and its context latents are causal.</td></tr>
-      <tr><td>12 Dec</td><td>BC reaches 84.5% at 10 demos and 64.5% at 3. The main regime moves to 3 demos, where there is room to improve.</td></tr>
-      <tr><td>13 Dec</td><td>Video model with 3 demos and 72 pool tasks finishes. The offline check names the video model, not the IDM, as the bottleneck.</td></tr>
-      <tr><td>13 Dec</td><td>SmolVLA: 87.5% at 10 demos, 72.5% at 3.</td></tr>
-      <tr><td>13 Dec</td><td>Video policy in closed loop: 4.0% (3 demos, 72 pool tasks), far below what the offline check suggested.</td></tr>
-      <tr><td>13 Dec</td><td>Probe and instruction-swap test: the arm heads to the wrong place from the first move, where the model ignores the instruction.</td></tr>
-      <tr><td>13 Dec</td><td>BC for the first 16 steps, then the video policy: 48% against 8% on the same 50 episodes. The diagnosis holds.</td></tr>
-      <tr><td>13 Dec</td><td>IDM retrained on predicted futures: offline error 0.431 → 0.422, still behind BC.</td></tr>
-      <tr><td>13 Dec</td><td>Pool sweep complete: action error flat from 0 to 72 pool tasks; closed loop 2.5 / 4.0% at 3 demos and 8.5 / 4.5% at 10.</td></tr>
-      <tr><td>13 Dec</td><td>Episode-start fix (start oversampling, text dropout, guidance 4): 8.5% → 19.5%.</td></tr>
-      <tr><td>13 Dec</td><td>The fix with 72 pool tasks starts on the H100. The provider shuts the machine down before it finishes.</td></tr>
-    </tbody></table></div>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="limits"><div class="container">
-  <div class="rail"><div class="num">!</div><div class="eyebrow">Limitations</div><h2>What this study can't tell you</h2></div>
-  <div class="main">
-    <ul class="bul">
-      <li><b>One training seed per condition</b> and 20 initial states per task. The video policy's sampling noise also makes single rollouts vary, so a GIF episode can differ from the same episode in the scored run. Few-point differences are within noise.</li>
-      <li><b>Simulation only.</b> LIBERO renders cleanly, and the pool shares the robot and renderer with the target tasks. Real cross-embodiment or human video is a harder transfer.</li>
-      <li><b>Small video budget.</b> 6,000 LoRA steps at batch 16 is far less than a production video-action model gets. The question is the direction of the effect at a fixed budget, not the best absolute number.</li>
-      <li><b>Front camera only.</b> The video model predicts only the front view, so the IDM never sees a predicted wrist view, where small targets like the drawer handle are most visible.</li>
-      <li><b>The offline check sampled only t ≥ 16.</b> That is the main lesson of section 04: a proxy built from mid-demo moments missed the moment that decides closed-loop success.</li>
-    </ul>
-  </div>
-</div></section>
-
-<section class="sec gutter" id="methods"><div class="container">
-  <div class="rail"><div class="num">⚙</div><div class="eyebrow">Methods</div><h2>Setup, compute and code</h2></div>
-  <div class="main">
-    <div class="mgrid">
-      <div><div class="eyebrow">Benchmark</div><p>LIBERO-Goal: 10 tasks in one kitchen scene, 428 demos. The first 3 or 10 per task train; the last 5 per task are held out for checkpoint selection and the offline checks.</p></div>
-      <div><div class="eyebrow">Action-free pool</div><p>LIBERO-90, 30 videos per task, actions discarded. “Turn on the stove” excluded as a duplicate. Nested subsets of 0, 9, 18, 36 and 72 tasks from a fixed random order.</p></div>
-      <div><div class="eyebrow">Video model</div><p>LTX-Video 0.9.5 (2B), LoRA r128 on attention and MLP. 512 px, 25-frame clips at 20 Hz: 9 context frames (2 clean latents), 16 future. Flow-matching loss on the future latents. 6,000 steps, batch 16, lr 1e-4 cosine, 12 Euler steps.</p></div>
-      <div><div class="eyebrow">IDM and BC</div><p>ImageNet ResNet-18 shared across 6 images with slot embeddings, plus 8-d state, then an MLP to a 16×7 chunk. Futures damaged (blur, JPEG, noise) half the time. 20k steps, batch 64.</p></div>
-      <div><div class="eyebrow">Data</div><p>Front camera 256 px, wrist 128 px. 13,156 target clips and 41,245 pool clips encoded once with the LTX VAE; T5 instruction embeddings plus an empty prompt for guidance.</p></div>
-      <div><div class="eyebrow">Evaluation</div><p>Initial states 0–19 × 10 tasks, 300 steps max, 10 settling no-ops, re-plan every 8. SmolVLA runs inside the same harness.</p></div>
+    <p>Adding up to 72 tasks of action-free robot video made the video model's predictions better, but the actions didn't improve at all. Video of other tasks can't teach the model to follow these instructions.</p>
+    <div class="card">
+      <h3>Action error as action-free video is added <small>· 3 demos per task, lower is better</small></h3>
+      <div class="legend"><span><i class="sw" style="background:var(--s-va)"></i>video policy</span><span><i class="dash bc"></i>plain imitation</span><span><i class="dash"></i>if predictions were perfect</span></div>
+      <div class="chart" id="c-pool3" data-label="Action error vs amount of action-free video"></div>
     </div>
-    <details open>
-      <summary>Compute</summary>
-      <div class="scroll"><table>
-        <thead><tr><th>Job</th><th>Hardware</th><th class="num">Time</th></tr></thead>
-        <tbody>
-          <tr><td>Cache latents: target / pool</td><td>A100 / H100</td><td class="num">~50 / ~65 min</td></tr>
-          <tr><td>Video LoRA, 6,000 steps</td><td>H100 / shared A100</td><td class="num">2.6 h / ~8.5 h</td></tr>
-          <tr><td>IDM or BC, 20k steps</td><td>shared A100</td><td class="num">1–1.5 h</td></tr>
-          <tr><td>SmolVLA, 20k steps</td><td>shared A100</td><td class="num">~4 h</td></tr>
-          <tr><td>Closed loop, BC or SmolVLA, 200 episodes</td><td>A100</td><td class="num">8–13 min</td></tr>
-          <tr><td>Closed loop, video policy, 200 episodes</td><td>A100 / H100</td><td class="num">~2 h (×2 with guidance)</td></tr>
-          <tr><td>Offline check</td><td>A100</td><td class="num">~5 min</td></tr>
-        </tbody>
-      </table></div>
-      <p class="note" style="margin-top:10px">Rented on Brev: A100 at $1.68/h, H100 at $3.24/h. The whole study cost roughly $130–150.</p>
-    </details>
-    <details>
-      <summary>Reproduce</summary>
-      <pre class="code"><code># environment (one A100 or H100 80GB, CUDA 12.8)
-uv venv -p 3.12 &amp;&amp; cp env.example.sh env.sh &amp;&amp; source env.sh
-uv pip install torch==2.11.0+cu128 torchvision==0.26.0+cu128 --index-url https://download.pytorch.org/whl/cu128
-uv pip install -r requirements.txt
+  </div>
+</div></section>
 
-# data, sanity checks, cached latents
-python prep_data.py goal &amp;&amp; python prep_data.py pool
-python check_orientation.py &amp;&amp; python check_vae.py &amp;&amp; python test_sim.py
-python cache_latents.py text &amp;&amp; python cache_latents.py goal &amp;&amp; python cache_latents.py pool
-
-# IDM, BC, video model
-python idm.py train --kind idm --demos 3 --steps 20000 --out $VIDACT_RUNS/idm_d3_s0
-python idm.py train --kind bc  --demos 3 --steps 20000 --out $VIDACT_RUNS/bc_d3_s0
-python train_video.py --demos 3 --pool 72
-
-# offline check and closed loop
-python diag.py --video $VIDACT_RUNS/video_d3_p72 --idm $VIDACT_RUNS/idm_d3_s0/best.pt \
-               --bc $VIDACT_RUNS/bc_d3_s0/best.pt --out $VIDACT_RUNS/diag/d3_p72
-python eval.py video --idm $VIDACT_RUNS/idm_d3_s0/best.pt --video $VIDACT_RUNS/video_d3_p72 \
-                     --out $VIDACT_RUNS/eval/va_d3_p72
-
-# failure analysis and the fix
-python prompt_test.py --video $VIDACT_RUNS/video_d10_p0 --idm $VIDACT_RUNS/idm_d10_s0/best.pt --demos 10 --out $VIDACT_RUNS/prompt/d10_p0
-python eval.py hybrid --video $VIDACT_RUNS/video_d10_p0 --idm $VIDACT_RUNS/idm_d10_s0/best.pt \
-                      --bc $VIDACT_RUNS/bc_d10_s0/best.pt --inits 5 --out $VIDACT_RUNS/eval/hybrid_d10_p0_i5
-./fix_chain.sh 0      # train with the fix, pick guidance on held-out demos, closed loop</code></pre>
-    </details>
-    <details>
-      <summary>Code layout</summary>
-      <div class="scroll"><table><tbody>
-        <tr><td class="mono">ltx.py</td><td>LTX-Video pieces: VAE, context-conditioned flow-matching loss, Euler sampler with classifier-free guidance</td></tr>
-        <tr><td class="mono">train_video.py</td><td>LoRA fine-tuning with an optional action-free pool, start oversampling and text dropout</td></tr>
-        <tr><td class="mono">idm.py</td><td>IDM and BC: data, damage augmentation, network, training</td></tr>
-        <tr><td class="mono">policy.py</td><td>Video → IDM policy, BC policy, SmolVLA wrapper, BC-start hybrid</td></tr>
-        <tr><td class="mono">sim.py, eval.py</td><td>Parallel LIBERO rollouts on fixed initial states</td></tr>
-        <tr><td class="mono">diag.py</td><td>Offline check: true / predicted / no-motion futures against BC</td></tr>
-        <tr><td class="mono">probe.py, prompt_test.py</td><td>Closed-loop probe and instruction-swap test</td></tr>
-        <tr><td class="mono">fix_chain.sh</td><td>Episode-start fix: train, choose guidance, closed loop</td></tr>
-        <tr><td class="mono">rollout_gifs.py, make_figures.py</td><td>Side-by-side GIFs; figures and tables from the results files</td></tr>
-      </tbody></table></div>
-    </details>
+<section class="sec gutter" id="takeaway"><div class="container">
+  <div class="rail"><div class="num">→</div><div class="eyebrow">Takeaway</div><h2>What I learned</h2></div>
+  <div class="main">
+    <p>For a small video model, the amount of video isn't the bottleneck. Committing to the instructed goal before any motion shows it is. And my cheap offline test missed this, because it never looked at the first move.</p>
   </div>
 </div></section>
 
 <footer class="gutter"><div class="container">
-  <div><b>vidact</b><p>By Felix Wang. Every number on this page comes from a results file in the study's code repository, which is private for now and available on request.</p></div>
+  <div><b>vidact</b><p>Felix Wang · LIBERO-Goal simulator, 10 tasks · LTX-Video 2B + LoRA, ResNet-18 inverse dynamics model · one seed per setting · about $140 of rented GPUs. Code is private for now; available on request.</p></div>
   <a href="https://felixw1020.github.io/idm-robustness/">Earlier study: IDM robustness on SO-101 →</a>
 </div></footer>
 
@@ -592,7 +299,7 @@ function hbar(x, y, w, h) { const r = Math.min(4, w, h / 2); return `M${x},${y}H
 const fill = v => `fill:var(${v})`;
 
 /* grouped vertical bars */
-function grouped(host, cfg) {
+function grouped(host, cfg) { if (!host) return;
   const H = 300, [svg, w] = frame(host, H), m = { t: 24, r: 8, b: 34, l: 40 };
   const iw = w - m.l - m.r, ih = H - m.t - m.b, y = v => m.t + ih - v / cfg.max * ih;
   for (const t of cfg.ticks) { s("line", { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), class: "grid" }, svg); s("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end", class: "tick", text: t + "%" }, svg); }
@@ -612,7 +319,7 @@ function grouped(host, cfg) {
 }
 
 /* horizontal rows: bars from zero, or dots on a zoomed axis */
-function rows(host, cfg) {
+function rows(host, cfg) { if (!host) return;
   const rh = 44, H = cfg.rows.length * rh + 28, [svg, w] = frame(host, H);
   const l = 4, r = 52, iw = w - l - r, x = v => l + (v - cfg.min) / (cfg.max - cfg.min) * iw;
   for (const t of cfg.ticks) { s("line", { x1: x(t), x2: x(t), y1: 2, y2: H - 22, class: "grid" }, svg); s("text", { x: x(t), y: H - 6, "text-anchor": "middle", class: "tick", text: cfg.fmt(t) }, svg); }
@@ -634,7 +341,7 @@ function rows(host, cfg) {
 }
 
 /* lines with markers, end labels and optional dashed reference lines */
-function lines(host, cfg) {
+function lines(host, cfg) { if (!host) return;
   const H = cfg.h || 280, [svg, w] = frame(host, H), m = { t: 12, r: cfg.r ?? 96, b: 36, l: 46 };
   const iw = w - m.l - m.r, ih = H - m.t - m.b;
   const X = v => m.l + (v - cfg.x[0]) / (cfg.x[1] - cfg.x[0]) * iw, Y = v => m.t + ih - (v - cfg.y[0]) / (cfg.y[1] - cfg.y[0]) * ih;
@@ -666,7 +373,7 @@ function lines(host, cfg) {
 }
 
 /* dumbbell: true vs wrong instruction */
-function dumbbell(host, cfg) {
+function dumbbell(host, cfg) { if (!host) return;
   const rh = 46, H = cfg.rows.length * rh + 28, [svg, w] = frame(host, H);
   const l = 4, r = 12, iw = w - l - r, x = v => l + (v - cfg.min) / (cfg.max - cfg.min) * iw;
   for (const t of cfg.ticks) { s("line", { x1: x(t), x2: x(t), y1: 2, y2: H - 22, class: "grid" }, svg); s("text", { x: x(t), y: H - 6, "text-anchor": "middle", class: "tick", text: t.toFixed(2) }, svg); }
@@ -695,7 +402,7 @@ const COLS = [
   { g: 1, h: "Video + fix", d: [0, 3, 13, 0, 4, 9, 0, 1, 1, 8], t: "19.5%" },
 ];
 function heat() {
-  const t = document.getElementById("heat");
+  const t = document.getElementById("heat"); if (!t) return;
   let h = '<thead><tr><th></th><th class="grp" colspan="4">3 demos / task</th><th class="grp" colspan="5">10 demos / task</th></tr><tr><th>Task</th>';
   for (const c of COLS) h += `<th class="c">${c.h}</th>`;
   h += "</tr></thead><tbody>";
@@ -753,10 +460,8 @@ function draw() {
   dumbbell(document.getElementById("c-prompt"), {
     min: 0.25, max: 0.70, ticks: [0.3, 0.4, 0.5, 0.6, 0.7],
     rows: [
-      { label: "t = 0, arm still", a: 0.574, b: 0.640 },
-      { label: "t = 8", a: 0.348, b: 0.521 },
-      { label: "t = 16", a: 0.294, b: 0.333 },
-      { label: "t = 48", a: 0.442, b: 0.463 },
+      { label: "Start of the episode (t = 0), arm still", a: 0.574, b: 0.640 },
+      { label: "Arm already moving (t = 8)", a: 0.348, b: 0.521 },
     ],
   });
   rows(document.getElementById("c-hybrid"), {
